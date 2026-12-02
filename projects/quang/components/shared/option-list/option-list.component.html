@@ -1,6 +1,6 @@
 <div
   [attr.aria-activedescendant]="getActiveDescendantId()"
-  [attr.aria-label]="componentLabel()"
+  [attr.aria-label]="componentLabel() | transloco"
   [ngStyle]="{
     'max-height': optionListMaxHeight(),
     visibility: _positioned() ? 'visible' : 'hidden',
