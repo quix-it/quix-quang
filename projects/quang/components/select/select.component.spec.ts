@@ -267,3 +267,52 @@ describe('QuangSelectComponent - accessible name of the option list', () => {
     fixture.destroy()
   })
 })
+
+@Component({
+  template: `
+    <form [formGroup]="form">
+      <quang-select
+        [selectOptions]="options()"
+        formControlName="roles"
+        selectionMode="multiple"
+      />
+    </form>
+  `,
+  standalone: true,
+  imports: [ReactiveFormsModule, QuangSelectComponent],
+})
+class TestHostMultipleComponent {
+  form = new FormGroup({
+    roles: new FormControl<string[] | null>(['admin']),
+  })
+
+  options = signal<SelectOption[]>([
+    { label: 'Admin', value: 'admin' },
+    { label: 'User', value: 'user' },
+  ])
+}
+
+describe('QuangSelectComponent - selected chips', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [TestHostMultipleComponent, NoopAnimationsModule],
+      providers: [getTranslocoTestingProviders()],
+    }).compileComponents()
+  })
+
+  it('keeps the chip DOM node when the options are recreated with the same values', () => {
+    const fixture = TestBed.createComponent(TestHostMultipleComponent)
+    fixture.detectChanges()
+    const chipBefore: HTMLElement = fixture.nativeElement.querySelector('quang-select .selected-item')
+    expect(chipBefore.textContent).toContain('Admin')
+
+    fixture.componentInstance.options.set([
+      { label: 'Admin', value: 'admin' },
+      { label: 'User', value: 'user' },
+    ])
+    fixture.detectChanges()
+
+    expect(fixture.nativeElement.querySelector('quang-select .selected-item')).toBe(chipBefore)
+    fixture.destroy()
+  })
+})
