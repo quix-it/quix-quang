@@ -50,7 +50,7 @@
         class="content"
       >
         @if (_selectedItems()?.length) {
-          @for (val of _selectedItems(); track val; let last = $last) {
+          @for (val of _selectedItems(); track val.value; let last = $last) {
             <span class="selected-item">
               @if (val.renderer) {
                 <ng-container
