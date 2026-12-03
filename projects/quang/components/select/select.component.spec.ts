@@ -204,3 +204,115 @@ describe('QuangSelectComponent', () => {
     expect(custom?.textContent).toContain('selected: true')
   })
 })
+
+@Injectable()
+class ItalianTranslocoLoader implements TranslocoLoader {
+  getTranslation(_lang: string): Observable<Record<string, string>> {
+    return of({ 'form.label.country': 'Paese' })
+  }
+}
+
+@Component({
+  template: `
+    <form [formGroup]="form">
+      <quang-select
+        [selectOptions]="options"
+        componentLabel="form.label.country"
+        formControlName="country"
+      />
+    </form>
+  `,
+  standalone: true,
+  imports: [ReactiveFormsModule, QuangSelectComponent],
+})
+class TestHostLabelledComponent {
+  form = new FormGroup({
+    country: new FormControl<string | null>(null),
+  })
+
+  options: SelectOption[] = [{ label: 'Italy', value: 'IT' }]
+}
+
+describe('QuangSelectComponent - accessible name of the option list', () => {
+  beforeEach(async () => {
+    vi.useFakeTimers()
+    Element.prototype.scrollIntoView = vi.fn()
+
+    await TestBed.configureTestingModule({
+      imports: [TestHostLabelledComponent, NoopAnimationsModule],
+      providers: [
+        provideTransloco({
+          config: { availableLangs: ['it'], defaultLang: 'it', fallbackLang: 'it', prodMode: true },
+          loader: ItalianTranslocoLoader,
+        }),
+      ],
+    }).compileComponents()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('names the open listbox with the translated label, not the translation key', async () => {
+    const fixture = TestBed.createComponent(TestHostLabelledComponent)
+    fixture.detectChanges()
+    await vi.advanceTimersByTimeAsync(0)
+
+    fixture.nativeElement.querySelector('quang-select button').click()
+    fixture.detectChanges()
+    await vi.advanceTimersByTimeAsync(0)
+
+    const listbox: HTMLElement = fixture.nativeElement.querySelector('[role="listbox"]')
+    expect(listbox.getAttribute('aria-label')).toBe('Paese')
+    fixture.destroy()
+  })
+})
+
+@Component({
+  template: `
+    <form [formGroup]="form">
+      <quang-select
+        [selectOptions]="options()"
+        formControlName="roles"
+        selectionMode="multiple"
+      />
+    </form>
+  `,
+  standalone: true,
+  imports: [ReactiveFormsModule, QuangSelectComponent],
+})
+class TestHostMultipleComponent {
+  form = new FormGroup({
+    roles: new FormControl<string[] | null>(['admin']),
+  })
+
+  options = signal<SelectOption[]>([
+    { label: 'Admin', value: 'admin' },
+    { label: 'User', value: 'user' },
+  ])
+}
+
+describe('QuangSelectComponent - selected chips', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [TestHostMultipleComponent, NoopAnimationsModule],
+      providers: [getTranslocoTestingProviders()],
+    }).compileComponents()
+  })
+
+  it('keeps the chip DOM node when the options are recreated with the same values', () => {
+    const fixture = TestBed.createComponent(TestHostMultipleComponent)
+    fixture.detectChanges()
+    const chipBefore: HTMLElement = fixture.nativeElement.querySelector('quang-select .selected-item')
+    expect(chipBefore.textContent).toContain('Admin')
+
+    fixture.componentInstance.options.set([
+      { label: 'Admin', value: 'admin' },
+      { label: 'User', value: 'user' },
+    ])
+    fixture.detectChanges()
+
+    expect(fixture.nativeElement.querySelector('quang-select .selected-item')).toBe(chipBefore)
+    fixture.destroy()
+  })
+})
