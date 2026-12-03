@@ -70,7 +70,16 @@ Nell'ordine, con `<nome>` il nome della cartella del componente:
   senza esercitare l'input. Così sono scritti gli spec di autocomplete (`syncFormWithText`), date
   (`activeLanguageOverride`) e tabs dopo `f5f725e2`, che li ha corretti perché passavano a vuoto.
   Per la stessa ragione l'asserzione verifica l'effetto (la lingua attiva cambia, la locale è
-  diversa), non `toBeDefined()`.
+  diversa), non `toBeDefined()`. Le correzioni di select e della lista delle opzioni (`4b86ebe9`,
+  `5b82dd89`) seguono lo stesso schema: un blocco `describe` nuovo nello spec del componente, con un
+  host che usa il componente come lo userebbe un'applicazione, e l'asserzione sul DOM (l'attributo
+  `aria-label` tradotto, lo stesso nodo dopo aver ricreato le opzioni).
+- **Un `@for` su opzioni o scelte che chi usa il componente passa da fuori traccia una chiave
+  naturale** (`track val.value` in `select.component.html`), non l'oggetto: chi ricrea l'array con
+  gli stessi valori fa altrimenti distruggere e ricreare ogni elemento.
+- **Un testo che il template mette in un attributo ARIA passa da `transloco` come quello a video**:
+  gli input di etichetta portano chiavi di traduzione, e un `[attr.aria-label]` senza pipe fa leggere
+  allo screen reader la chiave grezza (vedi `option-list.component.html`).
 - **Un campo di form deve funzionare anche con i signal forms** (`[formField]` di
   `@angular/forms/signals`), che danno al componente un controllo senza `valueChanges`: un componente
   che si iscrive a quello stream lo fa con la catena opzionale, come la base
@@ -85,9 +94,10 @@ Nell'ordine, con `<nome>` il nome della cartella del componente:
 
 ## Come si verifica
 
-- `npm test`: Vitest sui soli spec di `projects/quang/` (`include` di `vite.config.ts`), snapshot
-  compresi. Il playground non ha test.
-- `npm run build:quang` per l'entry point nuovo, e `npm run build:playground` per la showcase.
-- `npm run start:playground` e la pagina `components/<nome>` nelle due lingue: gli esempi girano, il
+- `pnpm exec vitest run` (o `pnpm exec vitest run <spec>` per un file solo; `pnpm test` resta in
+  watch): Vitest sui soli spec di `projects/quang/` (`include` di `vite.config.ts`, che
+  `vitest.config.ts` riesporta), snapshot compresi. Il playground non ha test.
+- `pnpm build:quang` per l'entry point nuovo, e `pnpm build:playground` per la showcase.
+- `pnpm start:playground` e la pagina `components/<nome>` nelle due lingue: gli esempi girano, il
   codice mostrato è quello dell'esempio, il README compare.
 - Il resto del playground è descritto in [Playground](../features/playground.md).
