@@ -398,7 +398,10 @@ export class QuangDateComponent extends QuangBaseComponent<string | DateRange | 
       return
     }
 
-    if (this.isMouseOutsideCalendar() && this._airDatepickerInstance()?.visible) {
+    if (!this._airDatepickerInstance()?.visible) {
+      // calendar already closed: onHideCalendar will not run, so the typed value must reach the form here
+      this.propagateValueToControl()
+    } else if (this.isMouseOutsideCalendar()) {
       this._airDatepickerInstance()?.hide()
     }
   }

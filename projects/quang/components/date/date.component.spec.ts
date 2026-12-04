@@ -716,6 +716,24 @@ describe('QuangDateComponent - onChangeText', () => {
     expect(fixture.componentInstance.control.value).toBe(null)
   })
 
+  it('should propagate the typed date to the FormControl on blur when the calendar is closed', async () => {
+    await TestBed.configureTestingModule({
+      imports: [NonInlineParseHostComponent],
+      providers: [getTranslocoTestingProviders()],
+    }).compileComponents()
+
+    const fixture = TestBed.createComponent(NonInlineParseHostComponent)
+    fixture.detectChanges()
+
+    const inputEl = (fixture.nativeElement as HTMLElement).querySelector('input.form-control') as HTMLInputElement
+    inputEl.value = '15/01/2026'
+    inputEl.dispatchEvent(new Event('input'))
+    inputEl.dispatchEvent(new Event('blur'))
+    fixture.detectChanges()
+
+    expect(fixture.componentInstance.control.value).toBe('2026-01-15T00:00:00.000Z')
+  })
+
   it('should propagate to the FormControl for a valid inline date string', async () => {
     await TestBed.configureTestingModule({
       imports: [SnapshotInlineHostComponent],
