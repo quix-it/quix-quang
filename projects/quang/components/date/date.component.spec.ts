@@ -634,6 +634,158 @@ describe('QuangDateComponent - keyboard interactions', () => {
   })
 })
 
+@Component({
+  template: `
+    <quang-date
+      [formControl]="control"
+      [timepicker]="true"
+      componentId="parseTime"
+      componentLabel="Parse Time"
+    />
+  `,
+  standalone: true,
+  imports: [ReactiveFormsModule, QuangDateComponent],
+})
+class NonInlineTimepickerHostComponent {
+  control = new FormControl<string | null>(null)
+}
+
+describe('QuangDateComponent - non-inline blur propagation', () => {
+  const setup = async () => {
+    await TestBed.configureTestingModule({
+      imports: [NonInlineParseHostComponent],
+      providers: [getTranslocoTestingProviders()],
+    }).compileComponents()
+
+    const fixture = TestBed.createComponent(NonInlineParseHostComponent)
+    fixture.detectChanges()
+
+    const dateCmp = fixture.debugElement.query(By.directive(QuangDateComponent)).componentInstance as QuangDateComponent
+    const dp = dateCmp._airDatepickerInstance() as unknown as AirDatepickerLike
+    const inputEl = (fixture.nativeElement as HTMLElement).querySelector('input.form-control') as HTMLInputElement
+    inputEl.value = '15/01/2026'
+    dateCmp.onChangeText({ target: inputEl } as unknown as Event)
+
+    return { fixture, dateCmp, dp, inputEl }
+  }
+
+  it('should propagate the typed value on blur when the calendar is closed', async () => {
+    const { fixture, dateCmp } = await setup()
+
+    dateCmp.onBlurHandler()
+
+    expect(fixture.componentInstance.control.value).toBe('2026-01-15T00:00:00.000Z')
+  })
+
+  it('should propagate on blur before the calendar hide transition ends', async () => {
+    const { fixture, dateCmp, dp } = await setup()
+    dp.visible = true
+    const hideSpy = vi.spyOn(dp, 'hide')
+
+    dateCmp.onBlurHandler()
+
+    expect(hideSpy).toHaveBeenCalledTimes(1)
+    expect(fixture.componentInstance.control.value).toBe('2026-01-15T00:00:00.000Z')
+  })
+
+  it('should propagate a two-digit year typed with the calendar closed', async () => {
+    const { fixture, dateCmp, inputEl } = await setup()
+    inputEl.value = '20/02/26'
+    dateCmp.onChangeText({ target: inputEl } as unknown as Event)
+
+    dateCmp.onBlurHandler()
+
+    expect(fixture.componentInstance.control.value).toBe('2026-02-20T00:00:00.000Z')
+  })
+
+  it('should set null when the field is cleared with the calendar closed', async () => {
+    const { fixture, dateCmp, inputEl } = await setup()
+    dateCmp.onBlurHandler()
+    inputEl.value = ''
+    dateCmp.onChangeText({ target: inputEl } as unknown as Event)
+
+    dateCmp.onBlurHandler()
+
+    expect(fixture.componentInstance.control.value).toBe(null)
+  })
+
+  it('should set null when the text is not a valid date, emitting no stale value', async () => {
+    const { fixture, dateCmp, dp, inputEl } = await setup()
+    dateCmp.onBlurHandler()
+    inputEl.value = '15/01/202'
+    dateCmp.onChangeText({ target: inputEl } as unknown as Event)
+    dp.visible = true
+    const emitted: unknown[] = []
+    fixture.componentInstance.control.valueChanges.subscribe((v) => emitted.push(v))
+
+    dateCmp.onBlurHandler()
+
+    expect(fixture.componentInstance.control.value).toBe(null)
+    expect(emitted).toEqual([null])
+  })
+
+  it('should propagate a range typed with the calendar closed', async () => {
+    await TestBed.configureTestingModule({
+      imports: [NonInlineRangeParseHostComponent],
+      providers: [getTranslocoTestingProviders()],
+    }).compileComponents()
+
+    const fixture = TestBed.createComponent(NonInlineRangeParseHostComponent)
+    fixture.detectChanges()
+
+    const dateCmp = fixture.debugElement.query(By.directive(QuangDateComponent)).componentInstance as QuangDateComponent
+    const inputEl = (fixture.nativeElement as HTMLElement).querySelector('input.form-control') as HTMLInputElement
+    inputEl.value = '15/01/2026 - 20/01/2026'
+    dateCmp.onChangeText({ target: inputEl } as unknown as Event)
+
+    dateCmp.onBlurHandler()
+
+    expect(fixture.componentInstance.control.value).toEqual({
+      dateFrom: '2026-01-15T00:00:00.000Z',
+      dateTo: '2026-01-20T00:00:00.000Z',
+    })
+  })
+
+  it('should not propagate on blur while the pointer is inside the open calendar', async () => {
+    const { fixture, dateCmp, dp } = await setup()
+    dp.visible = true
+    dateCmp.isMouseInsideCalendar.set(true)
+
+    dateCmp.onBlurHandler()
+
+    expect(fixture.componentInstance.control.value).toBe(null)
+  })
+
+  it('should propagate the time edited in the calendar when its time input loses focus', async () => {
+    await TestBed.configureTestingModule({
+      imports: [NonInlineTimepickerHostComponent],
+      providers: [getTranslocoTestingProviders()],
+    }).compileComponents()
+
+    const fixture = TestBed.createComponent(NonInlineTimepickerHostComponent)
+    fixture.detectChanges()
+
+    const dateCmp = fixture.debugElement.query(By.directive(QuangDateComponent)).componentInstance as QuangDateComponent
+    const dp = dateCmp._airDatepickerInstance() as unknown as AirDatepickerLike & {
+      opts: { onShow: (isAnimationComplete: boolean) => void }
+    }
+    const timeContainer = document.createElement('div')
+    timeContainer.className = 'air-datepicker-time'
+    const hoursInput = document.createElement('input')
+    timeContainer.appendChild(hoursInput)
+    dp.$datepicker.appendChild(timeContainer)
+    dp.visible = true
+    dp.opts.onShow(false)
+
+    // AirDatepicker reports a time change through onSelect.
+    const edited = new Date(2026, 0, 15, 23, 45)
+    dp.opts.onSelect({ date: edited })
+    hoursInput.onblur?.(new FocusEvent('blur'))
+
+    expect(fixture.componentInstance.control.value).toBe(edited.toISOString())
+  })
+})
+
 describe('QuangDateComponent - locale and normalization', () => {
   it('should return the right locale for activeLanguageOverride', async () => {
     await TestBed.configureTestingModule({
