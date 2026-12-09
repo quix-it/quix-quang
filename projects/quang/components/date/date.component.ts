@@ -27,7 +27,7 @@ import AirDatepicker, {
 import en from 'air-datepicker/locale/en'
 import fr from 'air-datepicker/locale/fr'
 import it from 'air-datepicker/locale/it'
-import { format, isMatch, parse } from 'date-fns'
+import { format, isMatch, isValid, parse } from 'date-fns'
 import { QuangTooltipDirective } from 'quang/overlay/tooltip'
 import { QuangTranslationService } from 'quang/translation'
 import { debounceTime, fromEvent } from 'rxjs'
@@ -398,7 +398,14 @@ export class QuangDateComponent extends QuangBaseComponent<string | DateRange | 
       return
     }
 
-    if (this.isMouseOutsideCalendar() && this._airDatepickerInstance()?.visible) {
+    const isCalendarVisible = this._airDatepickerInstance()?.visible
+    if (!isCalendarVisible || this.isMouseOutsideCalendar()) {
+      // onHide fires only after the close transition: a submit clicked meanwhile would read the old value.
+      this.syncValueFromInputText()
+      this.propagateValueToControl()
+    }
+
+    if (this.isMouseOutsideCalendar() && isCalendarVisible) {
       this._airDatepickerInstance()?.hide()
     }
   }
@@ -509,29 +516,27 @@ export class QuangDateComponent extends QuangBaseComponent<string | DateRange | 
     this.propagateValueToControl()
   }
 
-  onHideCalendar(): void {
-    const valueInput: string = this._inputForDate()?.nativeElement.value
-    let value: string | DateRange = valueInput
+  private syncValueFromInputText(): void {
+    const valueInput: string = this._inputForDate()?.nativeElement.value ?? ''
     if (this.rangeSelection()) {
-      value = { dateFrom: '', dateTo: '' }
       const [dateFrom, dateTo] = valueInput.split(this.multipleDatesSeparator())
-      value.dateFrom = dateFrom ?? ''
-      value.dateTo = dateTo ?? ''
-      value.dateFrom =
-        !value.dateFrom || !this.checkDateMatch(value.dateFrom)
-          ? null
-          : this.setupInputStringToDate(value.dateFrom).toISOString()
-      value.dateTo =
-        !value.dateTo || !this.checkDateMatch(value.dateTo)
-          ? null
-          : this.setupInputStringToDate(value.dateTo).toISOString()
-      this.onChangedHandler(value)
-    } else if (this.checkDateMatch(value)) {
-      this.onChangedHandler(this.setupInputStringToDate(value).toISOString())
+      this.onChangedHandler({ dateFrom: this.inputTextToIso(dateFrom), dateTo: this.inputTextToIso(dateTo) })
     } else {
-      this.onChangedHandler(null)
+      this.onChangedHandler(this.inputTextToIso(valueInput))
     }
+  }
 
+  private inputTextToIso(text: string | undefined): string | null {
+    if (!text || !this.checkDateMatch(text)) {
+      return null
+    }
+    // checkDateMatch accepts a 3-digit year that setupInputStringToDate cannot parse.
+    const date = this.setupInputStringToDate(text)
+    return isValid(date) ? date.toISOString() : null
+  }
+
+  onHideCalendar(): void {
+    this.syncValueFromInputText()
     this.propagateValueToControl()
 
     if (this.showInline()) {
@@ -698,6 +703,7 @@ export class QuangDateComponent extends QuangBaseComponent<string | DateRange | 
         }
         input.onblur = () => {
           if (!this.showInline() && this.isMouseOutsideCalendar()) {
+            this._ngZone.run(() => this.propagateValueToControl())
             this._airDatepickerInstance()?.hide()
           }
         }
