@@ -1,6 +1,6 @@
 # Indice delle feature
 
-Repo: `quix-quang` — branch di integrazione `quang22` — baseline `c4b11632`.
+Repo: `quix-quang` — branch di integrazione `quang22` — baseline `2ff8c3f9`.
 
 Libreria Angular `quang` (`projects/quang/`, pubblicata a entry point secondari `quang/<area>`) più
 l'applicazione dimostrativa `projects/playground/`.
@@ -11,7 +11,7 @@ l'applicazione dimostrativa `projects/playground/`.
 | Autenticazione | feature | `projects/quang/auth/` | `features/autenticazione.md` | `68c44102` |
 | Autocomplete | feature | `projects/quang/components/autocomplete/` | `features/autocomplete.md` | `c4b11632` |
 | Checkbox | feature | `projects/quang/components/checkbox/` | `features/checkbox.md` | `6252424` |
-| Date | feature | `projects/quang/components/date/` | `features/date.md` | `863dcdd` |
+| Date | feature | `projects/quang/components/date/` | `features/date.md` | `2ff8c3f9` |
 | Input | feature | `projects/quang/components/input/` | `features/input.md` | `6252424` |
 | Paginator | feature | `projects/quang/components/paginator/` | `features/paginator.md` | `6252424` |
 | Radio group | feature | `projects/quang/components/radio-group/` | `features/radio-group.md` | `6252424` |

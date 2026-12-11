@@ -42,10 +42,17 @@ distrugge per rifarla quando quel modo cambia.
 **Il valore non raggiunge il form appena si sceglie una data.** Il componente sovrascrive il metodo
 che la base usa per propagare, e la sua versione normalizza il valore e lo scrive nel segnale
 interno, ma non chiama la propagazione della base. Il passaggio al controllo avviene in un secondo
-metodo, invocato alla chiusura del calendario e, nel modo in linea, subito dopo ogni selezione —
-perché un calendario in linea non si chiude mai e altrimenti il valore non partirebbe mai. Questo
-spiega perché nel modo a tendina il `formControl` si aggiorna quando il calendario si chiude, non al
-click sul giorno.
+metodo, invocato alla chiusura del calendario, al blur e, nel modo in linea, subito dopo ogni
+selezione — perché un calendario in linea non si chiude mai e altrimenti il valore non partirebbe
+mai. Questo spiega perché nel modo a tendina il `formControl` si aggiorna quando il calendario si
+chiude o il campo perde il fuoco, non al click sul giorno.
+
+Il blur della casella, fuori dal modo in linea, rilegge il testo e lo propaga al controllo quando il
+calendario è chiuso o il puntatore è fuori dal calendario (`onBlurHandler`), e solo dopo chiude il
+calendario: la notifica di chiusura della libreria arriva a fine transizione, e un submit cliccato
+nel frattempo leggerebbe il valore vecchio. Con il puntatore dentro al calendario aperto il blur non
+propaga niente. Lo stesso vale per i campi dell'orario dentro al calendario: il loro blur, con il
+puntatore fuori, propaga il valore prima di chiudere.
 
 La normalizzazione è la regola di dominio del componente: quando l'orario non è in gioco, la parte
 oraria viene azzerata a `T00:00:00.000Z` prima di scrivere; quando è in gioco il solo orario, la
@@ -62,11 +69,12 @@ del calendario e il secondo click andrebbe perso.
 
 Il testo digitato a mano segue una strada sua: viene interpretato solo quando la sua lunghezza
 combacia con quella del formato **e** corrisponde al formato. Finché non combacia, il valore del
-form non cambia — non c'è uno stato «data incompleta». Alla chiusura del calendario il componente
-rilegge il testo della casella, e lì accetta anche l'anno a due cifre, provando il formato con
-`yyyy` sostituito da `yy`; se non corrisponde a niente il valore viene azzerato. Nell'intervallo il
-testo viene spezzato sul separatore configurato e le due metà sono valutate una per una, ciascuna
-con la possibilità di risultare nulla.
+form non cambia — non c'è uno stato «data incompleta». Alla chiusura del calendario e al blur il
+componente rilegge il testo della casella con la stessa regola (`syncValueFromInputText`), e lì
+accetta anche l'anno a due cifre, provando il formato con `yyyy` sostituito da `yy`; un campo vuoto,
+un testo che non corrisponde a niente o una data che il formato accetta ma che non si interpreta
+(un anno a tre cifre) danno `null`. Nell'intervallo il testo viene spezzato sul separatore
+configurato e le due metà sono valutate una per una, ciascuna con la possibilità di risultare nulla.
 
 La posizione della tendina è decisa prima di aprirla, confrontando lo spazio sotto la casella con
 un'altezza fissa del calendario: se non ci sta, la tendina va sopra. Il calcolo viene rifatto allo
