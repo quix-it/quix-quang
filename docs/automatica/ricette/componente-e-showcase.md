@@ -70,10 +70,11 @@ Nell'ordine, con `<nome>` il nome della cartella del componente:
   senza esercitare l'input. Così sono scritti gli spec di autocomplete (`syncFormWithText`), date
   (`activeLanguageOverride`) e tabs dopo `f5f725e2`, che li ha corretti perché passavano a vuoto.
   Per la stessa ragione l'asserzione verifica l'effetto (la lingua attiva cambia, la locale è
-  diversa), non `toBeDefined()`. Le correzioni di select e della lista delle opzioni (`4b86ebe9`,
-  `5b82dd89`) seguono lo stesso schema: un blocco `describe` nuovo nello spec del componente, con un
-  host che usa il componente come lo userebbe un'applicazione, e l'asserzione sul DOM (l'attributo
-  `aria-label` tradotto, lo stesso nodo dopo aver ricreato le opzioni).
+  diversa), non `toBeDefined()`. Le correzioni di select, della lista delle opzioni e di date
+  (`4b86ebe9`, `5b82dd89`, `080dd6f1`) seguono lo stesso schema: un blocco `describe` nuovo nello
+  spec del componente, con un host che usa il componente come lo userebbe un'applicazione (per date
+  un `FormControl` legato), e l'asserzione sull'effetto visibile: l'attributo `aria-label` tradotto,
+  lo stesso nodo dopo aver ricreato le opzioni, il valore del controllo dopo il blur.
 - **Un `@for` su opzioni o scelte che chi usa il componente passa da fuori traccia una chiave
   naturale** (`track val.value` in `select.component.html`), non l'oggetto: chi ricrea l'array con
   gli stessi valori fa altrimenti distruggere e ricreare ogni elemento.
