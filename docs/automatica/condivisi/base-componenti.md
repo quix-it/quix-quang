@@ -114,6 +114,12 @@ chiusura dell'effect e spostano la classe `selected` da un elemento all'altro to
 direttamente, non attraverso un segnale. `Invio` sceglie l'opzione all'indice corrente, `Esc` e `Tab`
 non chiudono da soli: emettono verso il componente padre, che decide.
 
+Il pannello è la `listbox` delle opzioni, e il suo nome accessibile è l'etichetta del campo che il
+padre le passa in `componentLabel`: la riceve come chiave e la traduce lei, sempre, indipendentemente
+da `translateValue`, che riguarda solo le etichette delle opzioni. Senza traduzione lo screen reader
+leggeva la chiave grezza mentre a video l'etichetta era tradotta; select e autocomplete passano
+entrambi la loro etichetta.
+
 I tasti stampabili si comportano in modo diverso nei due padri, ed è il senso dell'input
 `parentType`. Su un select costruiscono una stringa di ricerca incrementale, azzerata dopo 500 ms
 di pausa, e portano la selezione sulla prima opzione la cui etichetta la contiene. Su un
@@ -124,7 +130,11 @@ scelta»; in modo `multiple` no, e la deselezione avviene riscegliendo l'opzione
 tollera di ricevere un valore singolo invece di un array e lo tratta come array di uno.
 
 L'opzione può portare un `renderer`, un `TemplateRef` che sostituisce l'etichetta e riceve nel
-contesto l'opzione, se è selezionata e il suo indice.
+contesto l'opzione, se è selezionata e il suo indice. Il contesto ha un tipo pubblicato,
+`QuangSelectOptionTemplateContext` in `option-list/option-list.component.ts`, esportato da
+`quang/components/shared` (l'opzione è `$implicit`, poi `selected` e `index`): è il tipo con cui
+dichiarare il `viewChild` del template, come fanno gli esempi del playground per select e
+autocomplete.
 
 ## Dipende da
 
@@ -137,4 +147,4 @@ contesto l'opzione, se è selezionata e il suo indice.
 
 Confini esterni: `@angular/forms` per `NgControl`, `FormControl` e `Validators`;
 `@jsverse/transloco` per la traduzione delle etichette delle opzioni, attiva solo con
-`translateValue`.
+`translateValue`, e del nome accessibile della lista, sempre attiva.
