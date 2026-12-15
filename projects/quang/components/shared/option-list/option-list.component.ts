@@ -18,7 +18,6 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop'
 
 import { TranslocoPipe } from '@jsverse/transloco'
-import { QUANG_LOGGING_BEHAVIOR } from 'quang'
 import { Subscription, fromEvent } from 'rxjs'
 
 export interface QuangSelectOptionTemplateContext {
@@ -46,8 +45,6 @@ export enum OptionListParentType {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuangOptionListComponent {
-  logLevel = inject(QUANG_LOGGING_BEHAVIOR, { optional: true })
-
   selectionMode = input<'single' | 'multiple'>('single')
 
   optionListMaxHeight = input<string>('201px')
@@ -101,7 +98,7 @@ export class QuangOptionListComponent {
 
   destroyRef = inject(DestroyRef, { self: true })
 
-  // Capture catches the scroll of any ancestor, also one that scrolls only horizontally (a table wrapper), which getScrollParent skips
+  // Capture catches the scroll of any ancestor, also one that scrolls only horizontally (a table wrapper)
   private readonly onAncestorScroll = (event: Event) => {
     if (this.optionListContainer()?.nativeElement.contains(event.target as Node)) return
     this.getOptionListWidth()
@@ -307,30 +304,6 @@ export class QuangOptionListComponent {
   @HostListener('window:scroll') changePosition() {
     this.getOptionListWidth()
     this.getOptionListTop()
-  }
-
-  isScrollable(ele: Element): boolean {
-    if (!ele) return false
-
-    let result = false
-
-    try {
-      const hasScrollableContent = ele.scrollHeight > ele.clientHeight
-
-      const overflowYStyle = window.getComputedStyle(ele).overflowY
-      const isOverflowHidden = overflowYStyle.includes('hidden')
-
-      result = hasScrollableContent && !isOverflowHidden
-    } catch (_error) {
-      if (this.logLevel === 'verbose') console.error('captured error isScrollable', _error)
-    }
-
-    return result
-  }
-
-  getScrollParent(node: unknown): Element {
-    if (!node || node === document.body || !(node instanceof Element)) return document.body
-    return this.isScrollable(node) ? node : this.getScrollParent(node.parentNode)
   }
 
   onSelectItem(item: SelectOption | null): void {

@@ -560,38 +560,3 @@ describe('QuangOptionListComponent - Positioning', () => {
     expect(optionListComponent._positioned()).toBe(true)
   })
 })
-
-describe('QuangOptionListComponent - Scrollable Parent Detection', () => {
-  let fixture: ComponentFixture<TestHostComponent>
-  let optionListComponent: QuangOptionListComponent
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [TestHostComponent, NoopAnimationsModule, TranslocoTestingModule.forRoot({})],
-    }).compileComponents()
-
-    fixture = TestBed.createComponent(TestHostComponent)
-    fixture.detectChanges()
-    optionListComponent = fixture.debugElement.query(By.directive(QuangOptionListComponent)).componentInstance
-  })
-
-  afterEach(() => {
-    fixture.destroy()
-  })
-
-  it('should return false for isScrollable on non-scrollable element', () => {
-    const div = document.createElement('div')
-    expect(optionListComponent.isScrollable(div)).toBe(false)
-  })
-
-  it('should return document.body as scroll parent for non-scrollable parents', () => {
-    const div = document.createElement('div')
-    const parent = optionListComponent.getScrollParent(div)
-    expect(parent).toBe(document.body)
-  })
-
-  it('should handle null/undefined in getScrollParent', () => {
-    expect(optionListComponent.getScrollParent(null)).toBe(document.body)
-    expect(optionListComponent.getScrollParent(undefined)).toBe(document.body)
-  })
-})
