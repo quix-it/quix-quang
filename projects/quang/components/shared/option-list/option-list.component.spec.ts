@@ -497,6 +497,22 @@ describe('QuangOptionListComponent - Positioning', () => {
     expect(container.style.getPropertyValue('--option-list-left')).toBe('350px')
   })
 
+  it('follows the trigger when a container that scrolls only horizontally is scrolled while open', () => {
+    const button = fixture.componentInstance.buttonElement
+    const rectAt = (left: number) =>
+      ({ top: 100, bottom: 130, height: 30, left, right: left + 100, width: 100, x: left, y: 100, toJSON: () => ({}) }) as DOMRect
+    const rectSpy = vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(rectAt(350))
+    optionListComponent.getOptionListTop()
+
+    const tableWrapper = document.createElement('div')
+    document.body.appendChild(tableWrapper)
+    rectSpy.mockReturnValue(rectAt(200))
+    tableWrapper.dispatchEvent(new Event('scroll'))
+    tableWrapper.remove()
+
+    expect(optionListComponent.elementLeft()).toBe('200px')
+  })
+
   it('keeps the list hidden until it is positioned, then shows it (prevents top/bottom flicker)', () => {
     const container = fixture.nativeElement.querySelector('.option-list') as HTMLElement
 
