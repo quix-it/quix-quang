@@ -474,6 +474,29 @@ describe('QuangOptionListComponent - Positioning', () => {
     expect(top === 'unset' || bottom === 'unset').toBe(true)
   })
 
+  it('aligns the list with the trigger horizontally, also when the trigger is scrolled inside a container', () => {
+    const button = fixture.componentInstance.buttonElement
+    // A column reached by scrolling a table to the right: the trigger is at x=350 on screen
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({
+      top: 100,
+      bottom: 130,
+      height: 30,
+      left: 350,
+      right: 450,
+      width: 100,
+      x: 350,
+      y: 100,
+      toJSON: () => ({}),
+    } as DOMRect)
+
+    optionListComponent.getOptionListTop()
+    fixture.detectChanges()
+
+    const container = fixture.nativeElement.querySelector('.option-list') as HTMLElement
+    expect(optionListComponent.elementLeft()).toBe('350px')
+    expect(container.style.getPropertyValue('--option-list-left')).toBe('350px')
+  })
+
   it('keeps the list hidden until it is positioned, then shows it (prevents top/bottom flicker)', () => {
     const container = fixture.nativeElement.querySelector('.option-list') as HTMLElement
 

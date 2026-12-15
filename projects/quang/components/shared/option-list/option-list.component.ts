@@ -76,6 +76,8 @@ export class QuangOptionListComponent {
 
   elementBottom = signal<string>('0px')
 
+  elementLeft = signal<string>('auto')
+
   /**
    * Whether the option list position has been computed. The list is kept hidden
    * until this is true so it never paints at the default position first (which
@@ -381,6 +383,8 @@ export class QuangOptionListComponent {
       bottomValue = `${window.innerHeight - (this.selectButtonRef()?.getBoundingClientRect()?.bottom ?? 0) + (this.selectButtonRef()?.getBoundingClientRect()?.height ?? 0)}px`
     }
     nativeElement?.classList.toggle('option-list-top', !isTop)
+    // left must be explicit: with position:fixed and left:auto the list keeps its static x, which ignores horizontal scroll of ancestors
+    this.elementLeft.set(`${this.selectButtonRef()?.getBoundingClientRect()?.left ?? 0}px`)
     this.elementTop.set(topValue)
     this.elementBottom.set(bottomValue)
     this._positioned.set(true)
