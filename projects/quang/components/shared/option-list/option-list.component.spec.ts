@@ -535,7 +535,13 @@ describe('QuangOptionListComponent - Positioning', () => {
     expect(topSpy).not.toHaveBeenCalled()
   })
 
-  it('positions the list against an ancestor that becomes its containing block (transform/filter, e.g. a table row)', () => {
+  it.each([
+    ['transform', 'translateX(0)'],
+    ['filter', 'brightness(0.9)'],
+    ['will-change', 'transform'],
+    ['contain', 'paint'],
+    ['container-type', 'inline-size'],
+  ])('positions the list against an ancestor whose %s makes it the containing block (e.g. a table cell)', (property, value) => {
     const button = fixture.componentInstance.buttonElement
     vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({
       top: 100,
@@ -549,7 +555,7 @@ describe('QuangOptionListComponent - Positioning', () => {
       toJSON: () => ({}),
     } as DOMRect)
     const row = fixture.nativeElement as HTMLElement
-    row.style.transform = 'translateX(0)'
+    row.style.setProperty(property, value)
     vi.spyOn(row, 'getBoundingClientRect').mockReturnValue({
       top: 50,
       bottom: 550,
