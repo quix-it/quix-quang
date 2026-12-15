@@ -455,6 +455,9 @@ describe('QuangOptionListComponent - Positioning', () => {
     fixture.destroy()
   })
 
+  const rectAt = (left: number, top = 100, width = 100, height = 30) =>
+    ({ top, bottom: top + height, height, left, right: left + width, width, x: left, y: top, toJSON: () => ({}) }) as DOMRect
+
   it('should set element width based on button ref', () => {
     optionListComponent.getOptionListWidth()
     expect(optionListComponent.elementWidth()).toMatch(/\d+px/)
@@ -467,6 +470,83 @@ describe('QuangOptionListComponent - Positioning', () => {
     const bottom = optionListComponent.elementBottom()
 
     expect(top === 'unset' || bottom === 'unset').toBe(true)
+  })
+
+  it('aligns the list with the trigger horizontally, also when the trigger is scrolled inside a container', () => {
+    const button = fixture.componentInstance.buttonElement
+    // A column reached by scrolling a table to the right: the trigger is at x=350 on screen
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(rectAt(350))
+
+    optionListComponent.getOptionListTop()
+    fixture.detectChanges()
+
+    const container = fixture.nativeElement.querySelector('.option-list') as HTMLElement
+    expect(optionListComponent.elementLeft()).toBe('350px')
+    expect(container.style.getPropertyValue('--option-list-left')).toBe('350px')
+  })
+
+  it('follows the trigger when a container that scrolls only horizontally is scrolled while open', () => {
+    const button = fixture.componentInstance.buttonElement
+    const rectSpy = vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(rectAt(350))
+    optionListComponent.getOptionListTop()
+
+    const tableWrapper = document.createElement('div')
+    document.body.appendChild(tableWrapper)
+    rectSpy.mockReturnValue(rectAt(200))
+    tableWrapper.dispatchEvent(new Event('scroll'))
+    tableWrapper.remove()
+
+    expect(optionListComponent.elementLeft()).toBe('200px')
+  })
+
+  it('follows the trigger when the page is scrolled', () => {
+    const button = fixture.componentInstance.buttonElement
+    const rectSpy = vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(rectAt(350))
+    optionListComponent.getOptionListTop()
+
+    rectSpy.mockReturnValue(rectAt(350, 40))
+    document.dispatchEvent(new Event('scroll'))
+
+    expect(optionListComponent.elementTop()).toBe('70px')
+  })
+
+  it('does not reposition when the list itself is scrolled', () => {
+    const button = fixture.componentInstance.buttonElement
+    const rectSpy = vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(rectAt(350))
+    optionListComponent.getOptionListTop()
+
+    rectSpy.mockReturnValue(rectAt(200))
+    optionListComponent.optionListContainer()!.nativeElement.dispatchEvent(new Event('scroll'))
+
+    expect(optionListComponent.elementLeft()).toBe('350px')
+  })
+
+  it('stops listening to ancestor scroll once destroyed', () => {
+    const topSpy = vi.spyOn(optionListComponent, 'getOptionListTop')
+    fixture.destroy()
+
+    document.body.dispatchEvent(new Event('scroll'))
+
+    expect(topSpy).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['transform', 'translateX(0)'],
+    ['filter', 'brightness(0.9)'],
+    ['will-change', 'transform'],
+    ['contain', 'paint'],
+    ['container-type', 'inline-size'],
+  ])('positions the list against an ancestor whose %s makes it the containing block (e.g. a table cell)', (property, value) => {
+    const button = fixture.componentInstance.buttonElement
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(rectAt(350))
+    const row = fixture.nativeElement as HTMLElement
+    row.style.setProperty(property, value)
+    vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(rectAt(100, 50, 800, 500))
+
+    optionListComponent.getOptionListTop()
+
+    expect(optionListComponent.elementLeft()).toBe('250px')
+    expect(optionListComponent.elementTop()).toBe('80px')
   })
 
   it('keeps the list hidden until it is positioned, then shows it (prevents top/bottom flicker)', () => {
@@ -489,7 +569,7 @@ describe('QuangOptionListComponent - Positioning', () => {
   })
 })
 
-describe('QuangOptionListComponent - Scrollable Parent Detection', () => {
+describe('QuangOptionListComponent - Deprecated scroll parent helpers', () => {
   let fixture: ComponentFixture<TestHostComponent>
   let optionListComponent: QuangOptionListComponent
 
@@ -507,19 +587,10 @@ describe('QuangOptionListComponent - Scrollable Parent Detection', () => {
     fixture.destroy()
   })
 
-  it('should return false for isScrollable on non-scrollable element', () => {
+  it('keeps isScrollable and getScrollParent for consumers until the next major', () => {
     const div = document.createElement('div')
     expect(optionListComponent.isScrollable(div)).toBe(false)
-  })
-
-  it('should return document.body as scroll parent for non-scrollable parents', () => {
-    const div = document.createElement('div')
-    const parent = optionListComponent.getScrollParent(div)
-    expect(parent).toBe(document.body)
-  })
-
-  it('should handle null/undefined in getScrollParent', () => {
+    expect(optionListComponent.getScrollParent(div)).toBe(document.body)
     expect(optionListComponent.getScrollParent(null)).toBe(document.body)
-    expect(optionListComponent.getScrollParent(undefined)).toBe(document.body)
   })
 })

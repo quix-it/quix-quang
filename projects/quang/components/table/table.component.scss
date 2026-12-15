@@ -65,10 +65,14 @@
 
         &.hover-table:hover {
           cursor: pointer;
-          filter: brightness(var(--table-row-hover-brightness));
+          // filter on cells, not the row: the cell holding an open dropdown would become its containing block
+          td:not(:has(quang-option-list)) {
+            filter: brightness(var(--table-row-hover-brightness));
+          }
         }
 
-        &.selectedRow {
+        // on cells too: a filter on the row would trap the open dropdown's z-index under the next rows
+        &.selectedRow td:not(:has(quang-option-list)) {
           filter: brightness(var(--table-row-selected-brightness));
         }
 
