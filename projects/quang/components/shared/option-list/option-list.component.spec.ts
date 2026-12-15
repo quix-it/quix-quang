@@ -460,6 +460,9 @@ describe('QuangOptionListComponent - Positioning', () => {
     fixture.destroy()
   })
 
+  const rectAt = (left: number, top = 100, width = 100, height = 30) =>
+    ({ top, bottom: top + height, height, left, right: left + width, width, x: left, y: top, toJSON: () => ({}) }) as DOMRect
+
   it('should set element width based on button ref', () => {
     optionListComponent.getOptionListWidth()
     expect(optionListComponent.elementWidth()).toMatch(/\d+px/)
@@ -477,17 +480,7 @@ describe('QuangOptionListComponent - Positioning', () => {
   it('aligns the list with the trigger horizontally, also when the trigger is scrolled inside a container', () => {
     const button = fixture.componentInstance.buttonElement
     // A column reached by scrolling a table to the right: the trigger is at x=350 on screen
-    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({
-      top: 100,
-      bottom: 130,
-      height: 30,
-      left: 350,
-      right: 450,
-      width: 100,
-      x: 350,
-      y: 100,
-      toJSON: () => ({}),
-    } as DOMRect)
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(rectAt(350))
 
     optionListComponent.getOptionListTop()
     fixture.detectChanges()
@@ -499,8 +492,6 @@ describe('QuangOptionListComponent - Positioning', () => {
 
   it('follows the trigger when a container that scrolls only horizontally is scrolled while open', () => {
     const button = fixture.componentInstance.buttonElement
-    const rectAt = (left: number) =>
-      ({ top: 100, bottom: 130, height: 30, left, right: left + 100, width: 100, x: left, y: 100, toJSON: () => ({}) }) as DOMRect
     const rectSpy = vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(rectAt(350))
     optionListComponent.getOptionListTop()
 
@@ -515,8 +506,6 @@ describe('QuangOptionListComponent - Positioning', () => {
 
   it('does not reposition when the list itself is scrolled', () => {
     const button = fixture.componentInstance.buttonElement
-    const rectAt = (left: number) =>
-      ({ top: 100, bottom: 130, height: 30, left, right: left + 100, width: 100, x: left, y: 100, toJSON: () => ({}) }) as DOMRect
     const rectSpy = vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(rectAt(350))
     optionListComponent.getOptionListTop()
 
@@ -543,30 +532,10 @@ describe('QuangOptionListComponent - Positioning', () => {
     ['container-type', 'inline-size'],
   ])('positions the list against an ancestor whose %s makes it the containing block (e.g. a table cell)', (property, value) => {
     const button = fixture.componentInstance.buttonElement
-    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({
-      top: 100,
-      bottom: 130,
-      height: 30,
-      left: 350,
-      right: 450,
-      width: 100,
-      x: 350,
-      y: 100,
-      toJSON: () => ({}),
-    } as DOMRect)
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(rectAt(350))
     const row = fixture.nativeElement as HTMLElement
     row.style.setProperty(property, value)
-    vi.spyOn(row, 'getBoundingClientRect').mockReturnValue({
-      top: 50,
-      bottom: 550,
-      height: 500,
-      left: 100,
-      right: 900,
-      width: 800,
-      x: 100,
-      y: 50,
-      toJSON: () => ({}),
-    } as DOMRect)
+    vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(rectAt(100, 50, 800, 500))
 
     optionListComponent.getOptionListTop()
 
