@@ -71,7 +71,10 @@
 
         &.hover-table:hover {
           cursor: pointer;
-          filter: brightness(var(--table-row-hover-brightness));
+          // no filter while a dropdown is open in the row: toggling it on hover would move the dropdown's containing block
+          &:not(:has(quang-option-list)) {
+            filter: brightness(var(--table-row-hover-brightness));
+          }
         }
 
         &.selectedRow {
