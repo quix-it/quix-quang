@@ -16,9 +16,12 @@
   ></quang-checkbox>
 </div>
 <quang-table
+  [clickableRow]="true"
+  [selectedRows]="selectedRows"
   [sortType]="sortType()"
   [stickyTable]="true"
   [tableConfigurations]="tableConfig()"
+  (selectedRow)="onClickRow($event)"
   (sortChanged)="onChangeSort($event)"
   #testComponent
   id="testComponent"
@@ -86,6 +89,20 @@
         checkType="checkbox"
       ></quang-checkbox>
     </div>
+  }
+</ng-template>
+<ng-template
+  #genderSelect
+  let-id
+>
+  @if (genderForms.get(id); as genderForm) {
+    <!-- stopPropagation: opening the select must not toggle the row selection -->
+    <quang-select
+      [formControl]="genderForm"
+      [nullOption]="false"
+      [selectOptions]="genderOptions"
+      (click)="$event.stopPropagation()"
+    ></quang-select>
   }
 </ng-template>
 <div class="mt-5 border-top pt-4">

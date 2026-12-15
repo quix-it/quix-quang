@@ -5,7 +5,6 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  HostListener,
   type TemplateRef,
   computed,
   effect,
@@ -46,6 +45,7 @@ export enum OptionListParentType {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuangOptionListComponent {
+  /** @deprecated Only read by the deprecated isScrollable. */
   logLevel = inject(QUANG_LOGGING_BEHAVIOR, { optional: true })
 
   selectionMode = input<'single' | 'multiple'>('single')
@@ -76,6 +76,8 @@ export class QuangOptionListComponent {
 
   elementBottom = signal<string>('0px')
 
+  elementLeft = signal<string>('auto')
+
   /**
    * Whether the option list position has been computed. The list is kept hidden
    * until this is true so it never paints at the default position first (which
@@ -99,6 +101,15 @@ export class QuangOptionListComponent {
 
   destroyRef = inject(DestroyRef, { self: true })
 
+  // Capture catches the scroll of any ancestor, also one that scrolls only horizontally (a table wrapper), and the page's own scroll
+  private readonly ancestorScroll = fromEvent(document, 'scroll', { capture: true, passive: true })
+    .pipe(takeUntilDestroyed())
+    .subscribe((event) => {
+      if (this.optionListContainer()?.nativeElement.contains(event.target as Node)) return
+      this.getOptionListWidth()
+      this.getOptionListTop()
+    })
+
   _ = this.destroyRef.onDestroy(() => this.resizeObserver?.disconnect())
 
   parentType = input.required<OptionListParentType>()
@@ -113,13 +124,7 @@ export class QuangOptionListComponent {
 
   selectButtonRef$ = toObservable(this.selectButtonRef)
     .pipe(takeUntilDestroyed())
-    .subscribe(() => {
-      this.getOptionListWidth()
-      this.getScrollParent(this.selectButtonRef())?.addEventListener('scroll', () => {
-        this.getOptionListWidth()
-        this.getOptionListTop()
-      })
-    })
+    .subscribe(() => this.getOptionListWidth())
 
   selectOptionsList = computed(() => {
     if (this.nullOption() && this.selectionMode() === 'single') {
@@ -295,30 +300,18 @@ export class QuangOptionListComponent {
     return currentIndex
   }
 
-  @HostListener('window:scroll') changePosition() {
-    this.getOptionListWidth()
-    this.getOptionListTop()
-  }
-
+  /** @deprecated No longer used: the list follows the scroll of any ancestor. Will be removed in the next major. */
   isScrollable(ele: Element): boolean {
     if (!ele) return false
-
-    let result = false
-
     try {
-      const hasScrollableContent = ele.scrollHeight > ele.clientHeight
-
-      const overflowYStyle = window.getComputedStyle(ele).overflowY
-      const isOverflowHidden = overflowYStyle.includes('hidden')
-
-      result = hasScrollableContent && !isOverflowHidden
+      return ele.scrollHeight > ele.clientHeight && !window.getComputedStyle(ele).overflowY.includes('hidden')
     } catch (_error) {
       if (this.logLevel === 'verbose') console.error('captured error isScrollable', _error)
+      return false
     }
-
-    return result
   }
 
+  /** @deprecated No longer used: the list follows the scroll of any ancestor. Will be removed in the next major. */
   getScrollParent(node: unknown): Element {
     if (!node || node === document.body || !(node instanceof Element)) return document.body
     return this.isScrollable(node) ? node : this.getScrollParent(node.parentNode)
@@ -365,8 +358,38 @@ export class QuangOptionListComponent {
     this.elementWidth.set(`${this.selectButtonRef()?.offsetWidth}px`)
   }
 
+  /**
+   * The box that position:fixed offsets resolve against: the viewport, unless an ancestor
+   * has transform, filter, contain & co. (e.g. a selected quang-table row with filter: brightness).
+   */
+  getFixedContainingBlock(): { left: number; top: number; bottom: number } {
+    let node = this.optionListContainer()?.nativeElement.parentElement
+    while (node && node !== document.documentElement) {
+      if (this.createsFixedContainingBlock(window.getComputedStyle(node))) {
+        const rect = node.getBoundingClientRect()
+        const top = rect.top + node.clientTop
+        return { left: rect.left + node.clientLeft, top, bottom: top + node.clientHeight }
+      }
+      node = node.parentElement
+    }
+    return { left: 0, top: 0, bottom: window.innerHeight }
+  }
+
+  private createsFixedContainingBlock(style: CSSStyleDeclaration): boolean {
+    const isSet = (value: string | undefined, unset = 'none') => !!value && value !== unset
+    return (
+      ['transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdropFilter'].some((property) =>
+        isSet(style[property as keyof CSSStyleDeclaration] as string),
+      ) ||
+      /transform|translate|rotate|scale|perspective|filter/.test(style.willChange ?? '') ||
+      /paint|layout|strict|content/.test(style.contain ?? '') ||
+      isSet(style.containerType, 'normal')
+    )
+  }
+
   getOptionListTop() {
     const nativeElement = this.optionListContainer()?.nativeElement
+    const containingBlock = this.getFixedContainingBlock()
     const diff =
       window.innerHeight -
       (nativeElement?.getBoundingClientRect()?.height ?? 0) -
@@ -376,11 +399,13 @@ export class QuangOptionListComponent {
     let bottomValue = 'unset'
     const isTop = diff >= 0
     if (isTop) {
-      topValue = `${(this.selectButtonRef()?.getBoundingClientRect()?.top ?? 0) + (this.selectButtonRef()?.getBoundingClientRect()?.height ?? 0)}px`
+      topValue = `${(this.selectButtonRef()?.getBoundingClientRect()?.top ?? 0) + (this.selectButtonRef()?.getBoundingClientRect()?.height ?? 0) - containingBlock.top}px`
     } else {
-      bottomValue = `${window.innerHeight - (this.selectButtonRef()?.getBoundingClientRect()?.bottom ?? 0) + (this.selectButtonRef()?.getBoundingClientRect()?.height ?? 0)}px`
+      bottomValue = `${containingBlock.bottom - (this.selectButtonRef()?.getBoundingClientRect()?.bottom ?? 0) + (this.selectButtonRef()?.getBoundingClientRect()?.height ?? 0)}px`
     }
     nativeElement?.classList.toggle('option-list-top', !isTop)
+    // left must be explicit: with position:fixed and left:auto the list keeps its static x, which ignores horizontal scroll of ancestors
+    this.elementLeft.set(`${(this.selectButtonRef()?.getBoundingClientRect()?.left ?? 0) - containingBlock.left}px`)
     this.elementTop.set(topValue)
     this.elementBottom.set(bottomValue)
     this._positioned.set(true)

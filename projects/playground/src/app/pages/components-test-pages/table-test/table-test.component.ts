@@ -18,6 +18,8 @@ import { QuangTranslationService } from 'quang/translation'
 
 import { ComponentDocumentationComponent } from '../../../shared/components/component-documentation/component-documentation.component'
 import { QuangCheckboxComponent } from 'quang/components/checkbox'
+import { QuangSelectComponent } from 'quang/components/select'
+import { SelectOption } from 'quang/components/shared'
 import {
   QuangTableComponent,
   SortCol,
@@ -45,6 +47,7 @@ interface People {
     TranslocoPipe,
     AngularSvgIconModule,
     QuangCheckboxComponent,
+    QuangSelectComponent,
     ReactiveFormsModule,
     ComponentDocumentationComponent,
     SourceCodeDirective,
@@ -60,6 +63,7 @@ export class TableTestComponent {
   private readonly checkboxRenderer = viewChild<TemplateRef<unknown>>('checkboxRenderer')
   private readonly name3 = viewChild<TemplateRef<unknown>>('name3')
   private readonly actions = viewChild<TemplateRef<unknown>>('actions')
+  private readonly genderSelect = viewChild<TemplateRef<unknown>>('genderSelect')
   private readonly testComponent = viewChild('testComponent')
 
   testComponentSource = computed<string>(() => {
@@ -288,9 +292,20 @@ export class TableTestComponent {
     })) ?? []
   )
 
+  readonly genderOptions: SelectOption[] = [
+    { label: 'Male', value: 'Male' },
+    { label: 'Female', value: 'Female' },
+  ]
+
+  readonly genderForms = new Map(this.people.map((person) => [person.id, new FormControl(person.gender, { nonNullable: true })]))
+
+  // the select column is added here, not in tableRows: the template ref is only available after the view is created
   tableConfig = computed<TableConfiguration<People>>(() => ({
-    headers: this.tableHeaders(),
-    rows: this.tableRows(),
+    headers: [...this.tableHeaders(), { text: 'Gender select' }],
+    rows: this.tableRows().map((row) => ({
+      ...row,
+      cellData: [...row.cellData, { renderer: this.genderSelect(), payload: row.payload?.id, style: { 'min-width': '12rem' } }],
+    })),
   }))
 
   selectedRows: string[] = []
