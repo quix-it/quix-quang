@@ -513,6 +513,28 @@ describe('QuangOptionListComponent - Positioning', () => {
     expect(optionListComponent.elementLeft()).toBe('200px')
   })
 
+  it('does not reposition when the list itself is scrolled', () => {
+    const button = fixture.componentInstance.buttonElement
+    const rectAt = (left: number) =>
+      ({ top: 100, bottom: 130, height: 30, left, right: left + 100, width: 100, x: left, y: 100, toJSON: () => ({}) }) as DOMRect
+    const rectSpy = vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(rectAt(350))
+    optionListComponent.getOptionListTop()
+
+    rectSpy.mockReturnValue(rectAt(200))
+    optionListComponent.optionListContainer()!.nativeElement.dispatchEvent(new Event('scroll'))
+
+    expect(optionListComponent.elementLeft()).toBe('350px')
+  })
+
+  it('stops listening to ancestor scroll once destroyed', () => {
+    const topSpy = vi.spyOn(optionListComponent, 'getOptionListTop')
+    fixture.destroy()
+
+    document.body.dispatchEvent(new Event('scroll'))
+
+    expect(topSpy).not.toHaveBeenCalled()
+  })
+
   it('positions the list against an ancestor that becomes its containing block (transform/filter, e.g. a table row)', () => {
     const button = fixture.componentInstance.buttonElement
     vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({
