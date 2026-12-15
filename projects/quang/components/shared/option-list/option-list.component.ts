@@ -374,8 +374,38 @@ export class QuangOptionListComponent {
     this.elementWidth.set(`${this.selectButtonRef()?.offsetWidth}px`)
   }
 
+  /**
+   * The box that position:fixed offsets resolve against: the viewport, unless an ancestor
+   * has transform, filter, contain & co. (e.g. a selected quang-table row with filter: brightness).
+   */
+  getFixedContainingBlock(): { left: number; top: number; bottom: number } {
+    let node = this.optionListContainer()?.nativeElement.parentElement
+    while (node && node !== document.documentElement) {
+      if (this.createsFixedContainingBlock(window.getComputedStyle(node))) {
+        const rect = node.getBoundingClientRect()
+        const top = rect.top + node.clientTop
+        return { left: rect.left + node.clientLeft, top, bottom: top + node.clientHeight }
+      }
+      node = node.parentElement
+    }
+    return { left: 0, top: 0, bottom: window.innerHeight }
+  }
+
+  private createsFixedContainingBlock(style: CSSStyleDeclaration): boolean {
+    const isSet = (value: string | undefined, unset = 'none') => !!value && value !== unset
+    return (
+      ['transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdropFilter'].some((property) =>
+        isSet(style[property as keyof CSSStyleDeclaration] as string),
+      ) ||
+      /transform|translate|rotate|scale|perspective|filter/.test(style.willChange ?? '') ||
+      /paint|layout|strict|content/.test(style.contain ?? '') ||
+      isSet(style.containerType, 'normal')
+    )
+  }
+
   getOptionListTop() {
     const nativeElement = this.optionListContainer()?.nativeElement
+    const containingBlock = this.getFixedContainingBlock()
     const diff =
       window.innerHeight -
       (nativeElement?.getBoundingClientRect()?.height ?? 0) -
@@ -385,13 +415,13 @@ export class QuangOptionListComponent {
     let bottomValue = 'unset'
     const isTop = diff >= 0
     if (isTop) {
-      topValue = `${(this.selectButtonRef()?.getBoundingClientRect()?.top ?? 0) + (this.selectButtonRef()?.getBoundingClientRect()?.height ?? 0)}px`
+      topValue = `${(this.selectButtonRef()?.getBoundingClientRect()?.top ?? 0) + (this.selectButtonRef()?.getBoundingClientRect()?.height ?? 0) - containingBlock.top}px`
     } else {
-      bottomValue = `${window.innerHeight - (this.selectButtonRef()?.getBoundingClientRect()?.bottom ?? 0) + (this.selectButtonRef()?.getBoundingClientRect()?.height ?? 0)}px`
+      bottomValue = `${containingBlock.bottom - (this.selectButtonRef()?.getBoundingClientRect()?.bottom ?? 0) + (this.selectButtonRef()?.getBoundingClientRect()?.height ?? 0)}px`
     }
     nativeElement?.classList.toggle('option-list-top', !isTop)
     // left must be explicit: with position:fixed and left:auto the list keeps its static x, which ignores horizontal scroll of ancestors
-    this.elementLeft.set(`${this.selectButtonRef()?.getBoundingClientRect()?.left ?? 0}px`)
+    this.elementLeft.set(`${(this.selectButtonRef()?.getBoundingClientRect()?.left ?? 0) - containingBlock.left}px`)
     this.elementTop.set(topValue)
     this.elementBottom.set(bottomValue)
     this._positioned.set(true)

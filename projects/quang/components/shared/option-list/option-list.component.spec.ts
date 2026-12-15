@@ -508,6 +508,39 @@ describe('QuangOptionListComponent - Positioning', () => {
     expect(optionListComponent.elementLeft()).toBe('200px')
   })
 
+  it('positions the list against an ancestor that becomes its containing block (transform/filter, e.g. a table row)', () => {
+    const button = fixture.componentInstance.buttonElement
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({
+      top: 100,
+      bottom: 130,
+      height: 30,
+      left: 350,
+      right: 450,
+      width: 100,
+      x: 350,
+      y: 100,
+      toJSON: () => ({}),
+    } as DOMRect)
+    const row = fixture.nativeElement as HTMLElement
+    row.style.transform = 'translateX(0)'
+    vi.spyOn(row, 'getBoundingClientRect').mockReturnValue({
+      top: 50,
+      bottom: 550,
+      height: 500,
+      left: 100,
+      right: 900,
+      width: 800,
+      x: 100,
+      y: 50,
+      toJSON: () => ({}),
+    } as DOMRect)
+
+    optionListComponent.getOptionListTop()
+
+    expect(optionListComponent.elementLeft()).toBe('250px')
+    expect(optionListComponent.elementTop()).toBe('80px')
+  })
+
   it('keeps the list hidden until it is positioned, then shows it (prevents top/bottom flicker)', () => {
     const container = fixture.nativeElement.querySelector('.option-list') as HTMLElement
 
