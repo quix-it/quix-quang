@@ -3,6 +3,11 @@
 }
 quang-table {
   --table-header-border-width: 2px;
+
+  // wide enough to scroll horizontally: shows the select dropdown inside a scrolling table (QUANG-358)
+  ::ng-deep table {
+    min-width: 90rem;
+  }
 }
 
 .multipleSortingToggle {
