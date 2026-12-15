@@ -98,17 +98,16 @@ export class QuangOptionListComponent {
 
   destroyRef = inject(DestroyRef, { self: true })
 
-  // Capture catches the scroll of any ancestor, also one that scrolls only horizontally (a table wrapper)
-  private readonly onAncestorScroll = (event: Event) => {
-    if (this.optionListContainer()?.nativeElement.contains(event.target as Node)) return
-    this.getOptionListWidth()
-    this.getOptionListTop()
-  }
+  // Capture catches the scroll of any ancestor, also one that scrolls only horizontally (a table wrapper), and the page's own scroll
+  private readonly ancestorScroll = fromEvent(document, 'scroll', { capture: true, passive: true })
+    .pipe(takeUntilDestroyed())
+    .subscribe((event) => {
+      if (this.optionListContainer()?.nativeElement.contains(event.target as Node)) return
+      this.getOptionListWidth()
+      this.getOptionListTop()
+    })
 
-  _ = this.destroyRef.onDestroy(() => {
-    this.resizeObserver?.disconnect()
-    document.removeEventListener('scroll', this.onAncestorScroll, { capture: true })
-  })
+  _ = this.destroyRef.onDestroy(() => this.resizeObserver?.disconnect())
 
   parentType = input.required<OptionListParentType>()
 
@@ -122,10 +121,7 @@ export class QuangOptionListComponent {
 
   selectButtonRef$ = toObservable(this.selectButtonRef)
     .pipe(takeUntilDestroyed())
-    .subscribe(() => {
-      this.getOptionListWidth()
-      document.addEventListener('scroll', this.onAncestorScroll, { capture: true, passive: true })
-    })
+    .subscribe(() => this.getOptionListWidth())
 
   selectOptionsList = computed(() => {
     if (this.nullOption() && this.selectionMode() === 'single') {
