@@ -17,6 +17,7 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop'
 
 import { TranslocoPipe } from '@jsverse/transloco'
+import { QUANG_LOGGING_BEHAVIOR } from 'quang'
 import { Subscription, fromEvent } from 'rxjs'
 
 export interface QuangSelectOptionTemplateContext {
@@ -44,6 +45,9 @@ export enum OptionListParentType {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuangOptionListComponent {
+  /** @deprecated Only read by the deprecated isScrollable. */
+  logLevel = inject(QUANG_LOGGING_BEHAVIOR, { optional: true })
+
   selectionMode = input<'single' | 'multiple'>('single')
 
   optionListMaxHeight = input<string>('201px')
@@ -294,6 +298,23 @@ export class QuangOptionListComponent {
     }
 
     return currentIndex
+  }
+
+  /** @deprecated No longer used: the list follows the scroll of any ancestor. Will be removed in the next major. */
+  isScrollable(ele: Element): boolean {
+    if (!ele) return false
+    try {
+      return ele.scrollHeight > ele.clientHeight && !window.getComputedStyle(ele).overflowY.includes('hidden')
+    } catch (_error) {
+      if (this.logLevel === 'verbose') console.error('captured error isScrollable', _error)
+      return false
+    }
+  }
+
+  /** @deprecated No longer used: the list follows the scroll of any ancestor. Will be removed in the next major. */
+  getScrollParent(node: unknown): Element {
+    if (!node || node === document.body || !(node instanceof Element)) return document.body
+    return this.isScrollable(node) ? node : this.getScrollParent(node.parentNode)
   }
 
   onSelectItem(item: SelectOption | null): void {
