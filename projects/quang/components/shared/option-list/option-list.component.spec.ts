@@ -504,6 +504,17 @@ describe('QuangOptionListComponent - Positioning', () => {
     expect(optionListComponent.elementLeft()).toBe('200px')
   })
 
+  it('follows the trigger when the page is scrolled', () => {
+    const button = fixture.componentInstance.buttonElement
+    const rectSpy = vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(rectAt(350))
+    optionListComponent.getOptionListTop()
+
+    rectSpy.mockReturnValue(rectAt(350, 40))
+    document.dispatchEvent(new Event('scroll'))
+
+    expect(optionListComponent.elementTop()).toBe('70px')
+  })
+
   it('does not reposition when the list itself is scrolled', () => {
     const button = fixture.componentInstance.buttonElement
     const rectSpy = vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(rectAt(350))

@@ -5,7 +5,6 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  HostListener,
   type TemplateRef,
   computed,
   effect,
@@ -295,11 +294,6 @@ export class QuangOptionListComponent {
     }
 
     return currentIndex
-  }
-
-  @HostListener('window:scroll') changePosition() {
-    this.getOptionListWidth()
-    this.getOptionListTop()
   }
 
   onSelectItem(item: SelectOption | null): void {
