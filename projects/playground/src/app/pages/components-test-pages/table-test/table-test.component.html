@@ -97,13 +97,12 @@
 >
   @if (genderForms.get(id); as genderForm) {
     <!-- stopPropagation: opening the select must not toggle the row selection -->
-    <div (click)="$event.stopPropagation()">
-      <quang-select
-        [formControl]="genderForm"
-        [nullOption]="false"
-        [selectOptions]="genderOptions"
-      ></quang-select>
-    </div>
+    <quang-select
+      [formControl]="genderForm"
+      [nullOption]="false"
+      [selectOptions]="genderOptions"
+      (click)="$event.stopPropagation()"
+    ></quang-select>
   }
 </ng-template>
 <div class="mt-5 border-top pt-4">
