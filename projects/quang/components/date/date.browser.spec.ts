@@ -54,6 +54,23 @@ class TwoDatepickersTestComponent {
   date2Control = new FormControl<string | null>(null)
 }
 
+@Component({
+  selector: 'quang-range-datepicker-test',
+  standalone: true,
+  imports: [QuangDateComponent, ReactiveFormsModule],
+  template: `
+    <quang-date
+      [formControl]="control"
+      [rangeSelection]="true"
+      componentId="rangeDate"
+      componentLabel="Range"
+    />
+  `,
+})
+class RangeDatepickerTestComponent {
+  control = new FormControl<{ dateFrom: string | null; dateTo: string | null } | null>(null)
+}
+
 describe('QuangDateComponent - Browser Focus Tests', () => {
   let appRef: ApplicationRef
   let container: HTMLElement
@@ -408,5 +425,52 @@ describe('QuangDateComponent - Browser Selection Tests', () => {
     await userEvent.tab()
 
     expect(control.value).toBe('2026-01-15T00:00:00.000Z')
+  })
+
+  // Escape blurs the input inside hide(), like a pick: the typed text must still reach the form at once.
+  it('should propagate a half-typed date as null as soon as Escape closes the calendar', async () => {
+    const input = await openCalendar('2026-02-10T00:00:00.000Z')
+    await userEvent.fill(input, '01/0')
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(control.value).toBeNull()
+  })
+})
+
+describe('QuangDateComponent - Browser Range Escape Tests', () => {
+  let appRef: ApplicationRef
+  let container: HTMLElement
+
+  beforeEach(async () => {
+    container = document.createElement('quang-range-datepicker-test')
+    document.body.appendChild(container)
+    appRef = await bootstrapApplication(RangeDatepickerTestComponent, {
+      providers: [
+        provideZoneChangeDetection({ eventCoalescing: true }),
+        provideHttpClient(),
+        provideTranslation({ availableLangs: ['en'], defaultLang: 'en', fallbackLang: 'en' }),
+      ],
+    })
+  })
+
+  afterEach(() => {
+    appRef?.destroy()
+    container?.remove()
+    document.querySelectorAll('.air-datepicker').forEach((el) => el.remove())
+  })
+
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  it('should propagate a typed range as soon as Escape closes the calendar', async () => {
+    const control = (appRef.components[0].instance as RangeDatepickerTestComponent).control
+    const input = document.getElementById('rangeDate') as HTMLInputElement
+    await userEvent.click(input)
+    await wait(400)
+    await userEvent.fill(input, '10/01/2026 - 15/01/2026')
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(control.value).toEqual({ dateFrom: '2026-01-10T00:00:00.000Z', dateTo: '2026-01-15T00:00:00.000Z' })
   })
 })
