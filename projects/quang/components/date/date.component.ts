@@ -609,6 +609,8 @@ export class QuangDateComponent extends QuangBaseComponent<string | DateRange | 
     const datepickerInstance = this._airDatepickerInstance()
     if (event.key === 'Escape' && datepickerInstance?.visible) {
       event.preventDefault()
+      // hide() blurs the input while the calendar is still in the DOM, so the blur skips the sync: do it here.
+      this.syncValueFromInputText()
       datepickerInstance.hide()
       return
     }
