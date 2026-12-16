@@ -21,6 +21,8 @@ export default defineConfig(({ mode }) => ({
     setupFiles: ['projects/quang/test-setup.ts'],
     environment: 'jsdom',
     include: ['projects/quang/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
+    // they need a real browser (computed styles, layout): they run with vitest.browser.config.ts
+    exclude: ['**/*.browser.spec.ts'],
     reporters: ['default'],
     coverage: {
       provider: 'v8',
