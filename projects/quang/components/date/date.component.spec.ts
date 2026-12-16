@@ -756,6 +756,23 @@ describe('QuangDateComponent - non-inline blur propagation', () => {
     expect(fixture.componentInstance.control.value).toBe(null)
   })
 
+  it.each(['', '2026-02-10T10:20:30.000Z'])(
+    'should not rewrite the value "%s" from the text when the blur comes from the calendar closing',
+    async (initialValue) => {
+      const { fixture, dateCmp, dp } = await setup()
+      fixture.componentInstance.control.setValue(initialValue)
+      fixture.detectChanges()
+      // AirDatepicker.hide(): not visible any more, but in the DOM until the close transition ends
+      dp.visible = false
+      document.body.appendChild(dp.$datepicker)
+
+      dateCmp.onBlurHandler()
+      dp.$datepicker.remove()
+
+      expect(fixture.componentInstance.control.value).toBe(initialValue)
+    }
+  )
+
   it('should propagate the time edited in the calendar when its time input loses focus', async () => {
     await TestBed.configureTestingModule({
       imports: [NonInlineTimepickerHostComponent],

@@ -4,8 +4,11 @@ import { ApplicationRef, Component, provideZoneChangeDetection } from '@angular/
 import { FormControl, ReactiveFormsModule } from '@angular/forms'
 import { bootstrapApplication } from '@angular/platform-browser'
 
+// without its CSS the calendar has no close transition, and onHide never reports the end of it
+import 'air-datepicker/air-datepicker.css'
 import { provideTranslation } from 'quang/translation'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import 'zone.js'
 
 import { QuangDateComponent } from './date.component'
@@ -316,5 +319,93 @@ describe('QuangDateComponent - Browser Inline Tests', () => {
     // Inline mode should keep calendar visible (never auto-hide).
     const activeInline = document.querySelectorAll('.air-datepicker.-inline-')
     expect(activeInline.length).toBeGreaterThan(0)
+  })
+})
+
+describe('QuangDateComponent - Browser Selection Tests', () => {
+  let appRef: ApplicationRef
+  let container: HTMLElement
+  let control: FormControl<string | null>
+
+  beforeEach(async () => {
+    container = document.createElement('quang-two-datepickers-test')
+    document.body.appendChild(container)
+    appRef = await bootstrapApplication(TwoDatepickersTestComponent, {
+      providers: [
+        provideZoneChangeDetection({ eventCoalescing: true }),
+        provideHttpClient(),
+        provideTranslation({ availableLangs: ['en'], defaultLang: 'en', fallbackLang: 'en' }),
+      ],
+    })
+    control = (appRef.components[0].instance as TwoDatepickersTestComponent).date1Control
+  })
+
+  afterEach(() => {
+    appRef?.destroy()
+    container?.remove()
+    document.querySelectorAll('.air-datepicker').forEach((el) => el.remove())
+  })
+
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  const openCalendar = async (initialValue: string) => {
+    control.setValue(initialValue)
+    await wait(50)
+    const input = document.getElementById('date1') as HTMLInputElement
+    await userEvent.click(input)
+    await wait(400)
+    return input
+  }
+
+  const day15 = () =>
+    document.querySelector('.air-datepicker-cell.-day-[data-date="15"]:not(.-other-month-)') as HTMLElement
+
+  // Both values change when the input text is read back: '' becomes null, the time is dropped.
+  for (const initialValue of ['', '2026-02-10T10:20:30.000Z']) {
+    it(`should set the clicked day when the control starts as "${initialValue}"`, async () => {
+      const input = await openCalendar(initialValue)
+
+      await userEvent.click(day15())
+      await wait(500)
+
+      expect(input.value).toMatch(/^15\//)
+      expect(control.value).toContain('-15T00:00:00.000Z')
+    })
+
+    it(`should set the clicked day over a half-typed date when the control starts as "${initialValue}"`, async () => {
+      const input = await openCalendar(initialValue)
+      await userEvent.fill(input, '01/0')
+
+      await userEvent.click(day15())
+      await wait(500)
+
+      expect(input.value).toMatch(/^15\//)
+      expect(control.value).toContain('-15T00:00:00.000Z')
+    })
+  }
+
+  it('should set the day chosen with the keyboard, the pointer being outside the calendar', async () => {
+    const input = await openCalendar('')
+    await userEvent.hover(document.getElementById('date2') as HTMLElement)
+
+    await userEvent.keyboard('{ArrowRight}')
+    await wait(50)
+    await userEvent.keyboard('{Enter}')
+    await wait(500)
+
+    expect(input.value).not.toBe('')
+    expect(control.value).toBeTruthy()
+  })
+
+  it('should propagate the typed date on blur with the pointer resting on the input', async () => {
+    const input = await openCalendar('')
+    await userEvent.keyboard('{Escape}')
+    await wait(400)
+    await userEvent.fill(input, '15/01/2026')
+    await userEvent.hover(input)
+
+    await userEvent.tab()
+
+    expect(control.value).toBe('2026-01-15T00:00:00.000Z')
   })
 })
