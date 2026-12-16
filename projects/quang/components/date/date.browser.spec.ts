@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { provideHttpClient } from '@angular/common/http'
 import '@angular/compiler'
 import { ApplicationRef, Component, provideZoneChangeDetection } from '@angular/core'
