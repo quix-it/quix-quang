@@ -398,10 +398,15 @@ export class QuangDateComponent extends QuangBaseComponent<string | DateRange | 
       return
     }
 
-    const isCalendarVisible = this._airDatepickerInstance()?.visible
+    const datepicker = this._airDatepickerInstance()
+    const isCalendarVisible = datepicker?.visible
+    // AirDatepicker blurs the input inside hide(), before onSelect: writing the old text now would drop the picked day.
+    const isCalendarClosing = !isCalendarVisible && datepicker?.$datepicker?.isConnected
     if (!isCalendarVisible || this.isMouseOutsideCalendar()) {
       // onHide fires only after the close transition: a submit clicked meanwhile would read the old value.
-      this.syncValueFromInputText()
+      if (!isCalendarClosing) {
+        this.syncValueFromInputText()
+      }
       this.propagateValueToControl()
     }
 
@@ -604,6 +609,8 @@ export class QuangDateComponent extends QuangBaseComponent<string | DateRange | 
     const datepickerInstance = this._airDatepickerInstance()
     if (event.key === 'Escape' && datepickerInstance?.visible) {
       event.preventDefault()
+      // hide() blurs the input while the calendar is still in the DOM, so the blur skips the sync: do it here.
+      this.syncValueFromInputText()
       datepickerInstance.hide()
       return
     }
