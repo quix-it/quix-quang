@@ -97,11 +97,25 @@ secondo evento di modifica dopo che l'utente ha lasciato il campo.
 
 ### La lista delle opzioni
 
-`QuangOptionListComponent` è un pannello che si posiziona da sé rispetto al campo che l'ha aperto,
-ricevuto come `selectButtonRef`. Il verso lo decide misurando: se fra il fondo del campo e il fondo
-della finestra ci sta l'altezza della lista, si apre sotto, altrimenti sopra. Il calcolo viene
-rifatto allo scroll della finestra, allo scroll del primo antenato scrollabile e a ogni
-ridimensionamento del pannello, che è osservato con un `ResizeObserver`.
+`QuangOptionListComponent` è un pannello in `position: fixed` che si posiziona da sé rispetto al
+campo che l'ha aperto, ricevuto come `selectButtonRef`. Il verso lo decide misurando: se fra il fondo
+del campo e il fondo della finestra ci sta l'altezza della lista, si apre sotto, altrimenti sopra.
+Il calcolo scrive `top` o `bottom` e, sempre, `left` (variabili CSS `--option-list-*` sul
+pannello): con `left: auto` un elemento fisso resterebbe alla sua x statica e non seguirebbe lo
+scroll orizzontale di un antenato, come il contenitore di una tabella che scorre.
+
+Le coordinate sono relative al **blocco contenitore** del pannello, che non è sempre la finestra:
+un antenato con `transform`, `filter`, `perspective`, `backdrop-filter`, `will-change` su una di
+queste, `contain` di tipo paint/layout/strict/content o `container-type` diventa il riferimento
+degli elementi fissi. `getFixedContainingBlock` risale gli antenati, trova il primo che ne ha una e
+sottrae la sua posizione; senza, vale la finestra. È il caso di una select dentro una riga di
+[Table](../features/table.md), che usa un `filter` per l'hover e la selezione.
+
+Il calcolo viene rifatto a ogni scroll di qualunque antenato e della pagina — un solo ascoltatore
+su `document` in fase di capture, che ignora lo scroll interno alla lista stessa — e a ogni
+ridimensionamento del pannello, osservato con un `ResizeObserver`. `isScrollable` e
+`getScrollParent`, con cui prima si cercava il primo antenato scrollabile, restano pubblici ma
+deprecati e nessuno li chiama più.
 
 Fino a quando la posizione non è stata calcolata almeno una volta il pannello è tenuto
 `visibility: hidden`: senza quel passo la prima pittura avverrebbe nella posizione di default e si
@@ -142,8 +156,9 @@ autocomplete.
   mostrare il messaggio di aiuto; gli input `helpTooltipPosition` e `showHelpTooltipMethod` sono
   dichiarati qui e consumati lì. Vedi `docs/automatica/features/tooltip.md`.
 - `Configurazione Quang` (`projects/quang/index.ts`) — la lista delle opzioni inietta il token del
-  livello di log in modo opzionale, e lo usa solo per decidere se stampare in console l'errore
-  della misurazione dello scroll. Vedi `docs/automatica/features/configurazione-quang.md`.
+  livello di log in modo opzionale; lo legge solo `isScrollable`, deprecato e non più chiamato, per
+  decidere se stampare in console l'errore della misurazione. Vedi
+  `docs/automatica/features/configurazione-quang.md`.
 
 Confini esterni: `@angular/forms` per `NgControl`, `FormControl` e `Validators`;
 `@jsverse/transloco` per la traduzione delle etichette delle opzioni, attiva solo con
