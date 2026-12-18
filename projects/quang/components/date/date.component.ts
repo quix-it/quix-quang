@@ -329,7 +329,11 @@ export class QuangDateComponent extends QuangBaseComponent<string | DateRange | 
         this._airDatepickerInstance()?.selectDate(targetDate, { updateTime: true, silent: true })
       } else {
         this._airDatepickerInstance()?.setFocusDate(false)
-        this._airDatepickerInstance()?.clear({ silent: true })
+        // clear() writes the empty selection into the input a tick later, even silent:
+        // with nothing selected it would only wipe what the user is typing.
+        if (this._airDatepickerInstance()?.selectedDates.length) {
+          this._airDatepickerInstance()?.clear({ silent: true })
+        }
         if (this.showOnlyTimepicker()) {
           this.setTimepickerInputValues('')
         }

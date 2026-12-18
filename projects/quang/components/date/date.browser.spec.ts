@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http'
 import '@angular/compiler'
-import { ApplicationRef, Component, provideZoneChangeDetection } from '@angular/core'
+import { ApplicationRef, Component, provideZoneChangeDetection, signal } from '@angular/core'
 import { FormControl, ReactiveFormsModule } from '@angular/forms'
 import { bootstrapApplication } from '@angular/platform-browser'
 
@@ -336,6 +336,63 @@ describe('QuangDateComponent - Browser Inline Tests', () => {
     // Inline mode should keep calendar visible (never auto-hide).
     const activeInline = document.querySelectorAll('.air-datepicker.-inline-')
     expect(activeInline.length).toBeGreaterThan(0)
+  })
+})
+
+@Component({
+  selector: 'quang-min-date-datepicker-test',
+  standalone: true,
+  imports: [QuangDateComponent, ReactiveFormsModule],
+  template: `
+    <quang-date
+      [formControl]="control"
+      [minDate]="minDate()"
+      componentId="minDateDate"
+      componentLabel="Min date"
+    />
+  `,
+})
+class MinDateDatepickerTestComponent {
+  control = new FormControl<string | null>(null)
+  minDate = signal<Date | undefined>(undefined)
+}
+
+describe('QuangDateComponent - Browser typing Tests', () => {
+  let appRef: ApplicationRef
+  let container: HTMLElement
+
+  beforeEach(async () => {
+    container = document.createElement('quang-min-date-datepicker-test')
+    document.body.appendChild(container)
+    appRef = await bootstrapApplication(MinDateDatepickerTestComponent, {
+      providers: [
+        provideZoneChangeDetection({ eventCoalescing: true }),
+        provideHttpClient(),
+        provideTranslation({ availableLangs: ['en'], defaultLang: 'en', fallbackLang: 'en' }),
+      ],
+    })
+  })
+
+  afterEach(() => {
+    appRef?.destroy()
+    container?.remove()
+    document.querySelectorAll('.air-datepicker').forEach((el) => el.remove())
+  })
+
+  it('should keep the text typed right after the calendar is set up again with no date selected', async () => {
+    const input = document.getElementById('minDateDate') as HTMLInputElement
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    // any input setupCalendar() reads makes it run again
+    ;(appRef.components[0].instance as MinDateDatepickerTestComponent).minDate.set(new Date(2020, 0, 1))
+    appRef.tick()
+
+    input.focus()
+    input.value = '15/0'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(input.value).toBe('15/0')
   })
 })
 
