@@ -24,7 +24,9 @@ vi.mock('air-datepicker', () => {
     $datepicker = document.createElement('div')
     selectedDates: Date[] = []
     opts: unknown
-    constructor(_el: unknown, opts: unknown) {
+    el: HTMLInputElement
+    constructor(el: HTMLInputElement, opts: unknown) {
+      this.el = el
       this.opts = opts
     }
     update(_opts: unknown, _updateOpts?: unknown): void {
@@ -33,8 +35,10 @@ vi.mock('air-datepicker', () => {
     setFocusDate(_value: unknown): void {
       return
     }
+    // Like AirDatepicker 3.6: even silent, clear() writes the (now empty) selection into the input a tick later.
     clear(_opts?: unknown): void {
-      return
+      this.selectedDates = []
+      setTimeout(() => (this.el.value = ''))
     }
     show() {
       this.visible = true
@@ -875,6 +879,29 @@ describe('QuangDateComponent - locale and normalization', () => {
     await new Promise<void>((resolve) => queueMicrotask(() => resolve()))
 
     expect(fixture.componentInstance.control.value).toBe('2026-01-15T11:24:00.000Z')
+  })
+})
+
+describe('QuangDateComponent - calendar set up again while typing', () => {
+  it('should keep the text typed right after a re-run when no date is selected', async () => {
+    await TestBed.configureTestingModule({
+      imports: [LocaleHostComponent],
+      providers: [getTranslocoTestingProviders()],
+    }).compileComponents()
+
+    const fixture = TestBed.createComponent(LocaleHostComponent)
+    fixture.detectChanges()
+    await new Promise((resolve) => setTimeout(resolve))
+
+    // any input setupCalendar() reads makes it run again
+    fixture.componentInstance.lang.set('it')
+    fixture.detectChanges()
+
+    const inputEl = (fixture.nativeElement as HTMLElement).querySelector('input.form-control') as HTMLInputElement
+    inputEl.value = '15/0'
+    await new Promise((resolve) => setTimeout(resolve))
+
+    expect(inputEl.value).toBe('15/0')
   })
 })
 
