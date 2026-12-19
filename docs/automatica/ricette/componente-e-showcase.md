@@ -13,7 +13,9 @@ Nell'ordine, con `<nome>` il nome della cartella del componente:
 
 1. Il componente, `projects/quang/components/<nome>/`: `<nome>.component.ts`, `.html`, `.scss`,
    lo spec `<nome>.component.spec.ts` e, se il template cambia, `__snapshots__/`. Per un campo di form,
-   anche `<nome>.signal-forms.spec.ts` (vedi Convenzioni). Per un componente
+   anche `<nome>.signal-forms.spec.ts` (vedi Convenzioni); per un comportamento che dipende da
+   stili calcolati, layout o dalla transizione di un overlay, `<nome>.browser.spec.ts` (vedi
+   Convenzioni). Per un componente
    nuovo anche `index.ts` (`export * from './<nome>.component'`) e `ng-package.json`.
 2. I README del componente, `projects/quang/components/<nome>/README.md` e `README-it.md`.
 3. Gli esempi, `projects/playground/src/app/pages/components-test-pages/<nome>-test/examples/`: un
@@ -75,6 +77,15 @@ Nell'ordine, con `<nome>` il nome della cartella del componente:
   spec del componente, con un host che usa il componente come lo userebbe un'applicazione (per date
   un `FormControl` legato), e l'asserzione sull'effetto visibile: l'attributo `aria-label` tradotto,
   lo stesso nodo dopo aver ricreato le opzioni, il valore del controllo dopo il blur.
+- **Ciò che jsdom non calcola si prova in un browser vero**, in `<nome>.browser.spec.ts`: lo
+  eseguono solo `pnpm test:browser` e `vitest.browser.config.ts` (Chromium con Playwright, `include`
+  dei soli `*.browser.spec.ts`), mentre `vite.config.ts` li esclude da `vitest run`, e quindi dal
+  workflow delle PR. Lo spec avvia un host con `bootstrapApplication` e importa `zone.js`; quello di
+  date importa anche il CSS di `air-datepicker`, senza il quale il calendario non ha la transizione
+  di chiusura, e il modulo CSS è dichiarato in `projects/quang/components/date/air-datepicker-css.d.ts`
+  perché `vite/client` non si risolve. Così sono scritti gli spec di table (filtro della riga
+  selezionata, `115dba32`) e date (blur in chiusura, Esc, testo digitato, `8c1c7445`, `b0232e6c`,
+  `28b40799`).
 - **Un `@for` su opzioni o scelte che chi usa il componente passa da fuori traccia una chiave
   naturale** (`track val.value` in `select.component.html`), non l'oggetto: chi ricrea l'array con
   gli stessi valori fa altrimenti distruggere e ricreare ogni elemento.
@@ -97,7 +108,9 @@ Nell'ordine, con `<nome>` il nome della cartella del componente:
 
 - `pnpm exec vitest run` (o `pnpm exec vitest run <spec>` per un file solo; `pnpm test` resta in
   watch): Vitest sui soli spec di `projects/quang/` (`include` di `vite.config.ts`, che
-  `vitest.config.ts` riesporta), snapshot compresi. Il playground non ha test.
+  `vitest.config.ts` riesporta), snapshot compresi, esclusi i `*.browser.spec.ts`. Il playground non
+  ha test.
+- `pnpm test:browser` per gli spec nel browser, se il componente ne ha.
 - `pnpm build:quang` per l'entry point nuovo, e `pnpm build:playground` per la showcase.
 - `pnpm start:playground` e la pagina `components/<nome>` nelle due lingue: gli esempi girano, il
   codice mostrato è quello dell'esempio, il README compare.
