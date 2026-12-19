@@ -37,7 +37,10 @@ un input che lo riguarda, il metodo ricostruisce le opzioni e le applica. Se l'i
 aggiorna invece di ricrearla, e l'aggiornamento è silenzioso quando il calendario non è visibile,
 così non si riapre da solo. Un'eccezione: il passaggio fra tendina e calendario in linea non è
 applicabile a caldo, quindi il componente ricorda con quale dei due modi ha creato l'istanza e la
-distrugge per rifarla quando quel modo cambia.
+distrugge per rifarla quando quel modo cambia. Quando l'aggiornamento arriva senza una data da
+selezionare, la selezione del calendario si svuota solo se ne ha una: lo svuotamento della libreria,
+anche silenzioso, scrive nella casella un istante dopo, e a selezione già vuota cancellerebbe il
+testo che l'utente sta digitando.
 
 **Il valore non raggiunge il form appena si sceglie una data.** Il componente sovrascrive il metodo
 che la base usa per propagare, e la sua versione normalizza il valore e lo scrive nel segnale
@@ -51,7 +54,12 @@ Il blur della casella, fuori dal modo in linea, rilegge il testo e lo propaga al
 calendario è chiuso o il puntatore è fuori dal calendario (`onBlurHandler`), e solo dopo chiude il
 calendario: la notifica di chiusura della libreria arriva a fine transizione, e un submit cliccato
 nel frattempo leggerebbe il valore vecchio. Con il puntatore dentro al calendario aperto il blur non
-propaga niente. Lo stesso vale per i campi dell'orario dentro al calendario: il loro blur, con il
+propaga niente. Un caso a parte è il blur che arriva mentre il calendario si sta chiudendo — non più
+visibile ma con il suo elemento ancora nel DOM: la libreria toglie il fuoco alla casella dentro la
+propria chiusura, prima di notificare la data scelta, e il testo della casella è ancora quello
+vecchio. Lì il blur propaga senza rileggere il testo, che altrimenti annullerebbe il giorno appena
+scelto. Per lo stesso motivo Esc, a calendario aperto, rilegge il testo della casella prima di
+chiudere: il blur che segue la chiusura non lo rilegge più. Lo stesso vale per i campi dell'orario dentro al calendario: il loro blur, con il
 puntatore fuori, propaga il valore prima di chiudere.
 
 La normalizzazione è la regola di dominio del componente: quando l'orario non è in gioco, la parte
@@ -97,7 +105,7 @@ Il fuoco e la chiusura hanno diverse protezioni, tutte contro lo stesso rischio:
 casella non deve chiudere il calendario mentre il mouse è dentro al calendario, e il ritorno del
 fuoco alla casella dopo la chiusura avviene solo se l'utente aveva davvero interagito — altrimenti
 due datepicker vicini si rimbalzano il fuoco in un ciclo mentre si naviga con Tab. Da tastiera,
-Invio e Freccia giù aprono il calendario, Esc lo chiude.
+Invio e Freccia giù aprono il calendario, Esc lo chiude (dopo aver riletto il testo, come sopra).
 
 Lo stato disabilitato non si limita alla casella: il componente ripassa gli input dentro al
 calendario e li disabilita uno per uno, aggiungendo una classe alla radice.
