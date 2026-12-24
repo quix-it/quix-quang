@@ -91,6 +91,26 @@ direttamente sull'elemento nativo. È il punto già segnalato come osservazione 
 Il click su una riga emette solo se `clickableRow` è attivo. L'evidenziazione confronta il `rowId`
 della riga con i valori di `selectedRows`.
 
+### Hover e riga selezionata
+
+Con `clickableRow` la riga prende la classe `hover-table`, e una riga selezionata la classe
+`selectedRow`. Entrambe scuriscono con un `filter: brightness(...)`, nella misura delle variabili CSS
+`--table-row-hover-brightness` e `--table-row-selected-brightness` dichiarate sull'host in
+`table.component.scss`, che chi usa il componente può sovrascrivere insieme alle altre `--table-*`
+(colore, bordo e posizione dell'intestazione fissa).
+
+**Il filtro sta sulle celle, non sulla riga, e salta la cella che contiene una tendina aperta**
+(`td:not(:has(quang-option-list))`, l'elemento della lista delle opzioni di select e autocomplete).
+Un `filter` su un antenato crea un nuovo contenitore per gli elementi posizionati e un nuovo
+contesto di sovrapposizione: sulla riga, la tendina di una select in una cella finirebbe sotto le
+righe successive; sulla cella che la contiene, si posizionerebbe rispetto alla cella. Il
+posizionamento della tendina rispetto a un antenato con `filter` o `transform` sta nella base dei
+componenti.
+
+La prova è `table.browser.spec.ts`: misura gli stili calcolati, quindi gira solo in un browser vero
+con `vitest.browser.config.ts` (script `test:browser`) ed è esclusa dal `vitest run` di
+`vite.config.ts`.
+
 ## Dipende da
 
 - `Osservazione del ridimensionamento` (`projects/quang/device/`) — il servizio che espone la

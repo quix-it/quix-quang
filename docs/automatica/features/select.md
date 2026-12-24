@@ -67,11 +67,20 @@ Le scelte correnti mostrate nel bottone sono calcolate, non memorizzate a parte:
 opzioni tenendo quelle il cui valore compare nel valore del campo, con due strade secondo che il
 valore sia un array o no. Se nessuna opzione corrisponde, il bottone mostra il segnaposto.
 
+Ogni scelta mostrata nel bottone è un elemento a sé, separato dal successivo da una virgola, e il
+template lo lega al **valore** dell'opzione, non all'oggetto opzione. Chi ricrea l'array delle
+opzioni con gli stessi valori (un `computed` o un segnale reimpostato a ogni giro) non fa ridisegnare
+le scelte già mostrate né il loro template personalizzato; legate all'oggetto, ogni ricreazione
+distruggeva e ricreava ogni elemento, e in sviluppo Angular segnalava il `track` inefficiente. La
+prova sta in `select.component.spec.ts`, blocco `selected chips`.
+
 La lista non è un figlio passivo: riceve il valore corrente, le opzioni, il modo, il riferimento al
 bottone che le serve per posizionarsi e misurarsi, e restituisce la scelta, il blur e i tasti
 `Escape` e `Tab` come eventi che questo componente traduce nei propri gesti. Riceve anche il tipo del
 genitore, perché la stessa lista serve anche l'autocomplete e in due punti si comporta in modo
-diverso secondo chi la ospita.
+diverso secondo chi la ospita. L'etichetta del campo le arriva come chiave di traduzione e la lista
+la usa, tradotta, come nome accessibile della listbox: la prova sta in `select.component.spec.ts`,
+blocco `accessible name of the option list`.
 
 Nel template il riferimento `#selectButton` sta su un elemento HTML e vale quindi l'elemento nativo,
 che è ciò che la lista si aspetta; il campo omonimo della classe è invece la `viewChild`, e serve al

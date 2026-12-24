@@ -85,6 +85,16 @@ Le pagine dei componenti seguono uno di due schemi, e alcuni componenti li hanno
   costruzione copia l'`outerHTML` dell'elemento nell'attributo `data-source`; la pagina lo rilegge
   e lo passa alla documentazione come esempio d'uso.
 
+Il banco della tabella (`pages/components-test-pages/table-test/`) è anche il posto dove si vede
+una tendina dentro una tabella: righe cliccabili che si selezionano e deselezionano al click
+(`onClickRow` tiene l'elenco in `selectedRows`), un'ultima colonna «Gender select» con una
+`quang-select` per riga e la tabella resa più larga della pagina nel foglio di stile, così scorre in
+orizzontale. La colonna è aggiunta nel calcolato `tableConfig`, non in `tableRows`, perché il
+template della cella esiste solo dopo la creazione della vista; il click sulla select ne ferma la
+propagazione, altrimenti aprirla cambierebbe la selezione della riga. Il comportamento che il banco
+mette alla prova è descritto in [Table](table.md) e nella
+[Base dei componenti](../condivisi/base-componenti.md).
+
 ### La documentazione del componente
 
 `playground-component-documentation` (`shared/components/component-documentation/`) riceve la
